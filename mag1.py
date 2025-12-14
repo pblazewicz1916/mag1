@@ -1,9 +1,16 @@
 import streamlit as st
+import random
+
+# Lista emotikonów do losowego wyboru
+ILUSTRACJE = ["📦", "🎁", "🍎", "🛠️", "📘", "💡", "💰", "⚙️", "🚢", "🚚"]
+
+def get_random_icon():
+    """Wybiera losową ilustrację dla nowego towaru."""
+    return random.choice(ILUSTRACJE)
 
 def main():
     """
-    Główna funkcja aplikacji Streamlit dla prostego magazynu.
-    Lista towarów jest przechowywana w zmiennej globalnej i jest nietrwała.
+    Główna funkcja aplikacji Streamlit dla prostego magazynu z ilustracjami.
     """
     
     # 1. Konfiguracja strony
@@ -12,19 +19,16 @@ def main():
         layout="centered"
     )
     
-    st.title("📦 Prosty Magazyn")
+    st.title("📦 Prosty Magazyn z Ilustracjami")
     st.markdown("### Narzędzie do zarządzania nietrwałą listą towarów")
     st.warning("⚠️ **Uwaga:** Ta lista towarów **nie jest zapisywana**! Po zamknięciu/odświeżeniu aplikacji zostanie zresetowana.")
     
-    # 2. Inicjalizacja listy towarów (jeśli nie istnieje)
-    # Lista jest przechowywana w zmiennej sesji Streamlit, 
-    # aby utrzymać stan podczas interakcji użytkownika (np. dodawania/usuwania),
-    # ale jest resetowana przy F5 lub ponownym uruchomieniu aplikacji.
+    # 2. Inicjalizacja listy towarów (struktura: [ilustracja, nazwa])
     if 'lista_towarow' not in st.session_state:
         st.session_state['lista_towarow'] = [
-            "Towar A - Paleta 1", 
-            "Towar B - Karton 5", 
-            "Towar C - Opakowanie 12"
+            [get_random_icon(), "Towar A - Paleta 1"], 
+            [get_random_icon(), "Towar B - Karton 5"], 
+            [get_random_icon(), "Towar C - Opakowanie 12"]
         ]
 
     # 3. Sekcja Dodawania Towaru
@@ -35,8 +39,9 @@ def main():
         przycisk_dodaj = st.form_submit_button("Dodaj do Magazynu")
         
         if przycisk_dodaj and nazwa_towaru:
-            st.session_state['lista_towarow'].append(nazwa_towaru)
-            st.success(f"Dodano: **{nazwa_towaru}**")
+            nowy_wpis = [get_random_icon(), nazwa_towaru]
+            st.session_state['lista_towarow'].append(nowy_wpis)
+            st.success(f"Dodano: {nowy_wpis[0]} **{nowy_wpis[1]}**")
         elif przycisk_dodaj and not nazwa_towaru:
             st.error("Wprowadź nazwę towaru, aby dodać go do listy.")
 
@@ -48,34 +53,30 @@ def main():
     if not st.session_state['lista_towarow']:
         st.info("Magazyn jest pusty.")
     else:
-        # Wyświetlanie listy w formie tabeli/listy z przyciskami usuwania
         towary_do_usuniecia = []
-        for i, towar in enumerate(st.session_state['lista_towarow']):
-            # Użycie st.columns pozwala na umieszczenie tekstu i przycisku obok siebie
+        
+        # Iteracja po nowej strukturze [ilustracja, nazwa]
+        for i, (ikona, towar) in enumerate(st.session_state['lista_towarow']):
             col1, col2 = st.columns([4, 1])
-            col1.text(f"{i+1}. {towar}")
+            
+            # Wyświetlanie towaru z ilustracją
+            col1.markdown(f"**{i+1}.** {ikona} **{towar}**")
             
             # Unikatowy klucz dla każdego przycisku
             if col2.button("Usuń", key=f'usun_btn_{i}'):
-                # Dodajemy indeks towaru do listy do usunięcia
-                # Robimy to poza pętlą, aby uniknąć problemów z modyfikacją listy podczas iteracji
                 towary_do_usuniecia.append(i)
 
         # 5. Aktualizacja listy po usunięciu
-        # Usuwamy elementy od końca, aby indeksy mniejszych elementów nie uległy zmianie
-        # przed usunięciem większych indeksów.
         if towary_do_usuniecia:
             # Sortujemy indeksy malejąco
             towary_do_usuniecia.sort(reverse=True)
             
             for index_do_usuniecia in towary_do_usuniecia:
-                usuniety_towar = st.session_state['lista_towarow'].pop(index_do_usuniecia)
-                st.success(f"Usunięto: **{usuniety_towar}**")
+                # Wpis zawiera teraz listę [ikona, nazwa]
+                usuniety_wpis = st.session_state['lista_towarow'].pop(index_do_usuniecia)
+                st.success(f"Usunięto: {usuniety_wpis[0]} **{usuniety_wpis[1]}**")
             
-            # Wymuszenie ponownego uruchomienia skryptu, aby odświeżyć listę bez usuniętych elementów
-            # (Jest to standardowa technika w Streamlit, gdy modyfikujemy dane w pętli/wyświetlaniu)
-            st.rerun()
-
+            st.rerun() # Odświeżenie aplikacji
 
 if __name__ == "__main__":
     main()
